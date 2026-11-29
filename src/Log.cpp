@@ -1,7 +1,12 @@
 /*
- * Copyright (C) 2026 The WayDroid-ATV Project
+ * Copyright (C) 2026 SupeChicken666 <me@supechicken666.dev>
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
  */
 
 #include <iostream>
@@ -33,23 +38,8 @@ namespace Log {
     }
 #endif
 
-    static std::string levelToString(const enum LogLevel &level) {
-        switch (level) {
-            case LogLevel::LOG_ERR:
-                return "\e[0;31mERR\e[0m";
-            case LogLevel::LOG_WARN:
-                return "\e[0;33mWARN\e[0m";
-            case LogLevel::LOG_INFO:
-                return "\e[0;32mINFO\e[0m";
-            case LogLevel::LOG_DEBUG:
-                return "\e[0;90mDEBUG\e[0m";
-        }
-
-        return "UNKNOWN";
-    }
-
     void printMessage(const enum LogLevel &level, const std::string &message, const std::format_args &args) {
-        std::string formattedStr = std::vformat("[" + levelToString(level) + "] " + message, args);
+        std::string formattedStr = std::vformat(message, args);
 
 #ifdef __ANDROID__
         __android_log_write(levelToDroidLevel(level), LOG_TAG, formattedStr.c_str());

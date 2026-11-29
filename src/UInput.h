@@ -11,8 +11,10 @@
 
 #pragma once
 
-#include <cstdint>
 #include <memory>
+#include <string>
+#include <vector>
+#include <linux/input.h>
 
 extern "C" {
 #include <libevdev/libevdev-uinput.h>
@@ -22,15 +24,16 @@ extern "C" {
 
 class UInputDevice {
     private:
-        int uinputFd;
-        libevdev_uinput *uinput;
+        std::unique_ptr<libevdev_uinput, decltype(&libevdev_uinput_destroy)> uinput;
 
     public:
+        int         uinputFd;
         InputDevice emulatedDev;
 
         UInputDevice();
+        UInputDevice(const std::shared_ptr<InputDevice>& deviceToClone, const std::string& id);
         ~UInputDevice();
 
-        int cloneFromDevice(std::shared_ptr<InputDevice> deviceToClone);
-        int writeEvent(uint32_t type, uint32_t code, int32_t value);
+        int cloneFromDevice(const std::shared_ptr<InputDevice>& deviceToClone, const std::string& id);
+        int writeEvents(std::vector<input_event>& events) const;
 };

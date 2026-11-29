@@ -36,7 +36,7 @@ int InputDevice::openDevice(const std::string& path) {
     }
 
     int ret = libevdev_new_from_fd(fd, &evdev);
-    if (ret == -1) Log::err("Failed to init libevdev on device {}: {}", path, strerror(-ret));
+    if (ret != 0) Log::err("Failed to init libevdev on device {}: {}", path, strerror(-ret));
 
     return ret;
 }

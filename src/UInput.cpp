@@ -12,7 +12,10 @@
 #include <cassert>
 #include <cerrno>
 #include <cstring>
+#include <cstdlib>
+#include <format>
 #include <fcntl.h>
+#include <time.h>
 #include <unistd.h>
 
 extern "C" {
@@ -23,26 +26,33 @@ extern "C" {
 #include "Log.h"
 #include "UInput.h"
 
-UInputDevice::UInputDevice() {
+UInputDevice::UInputDevice() : uinput(nullptr, &libevdev_uinput_destroy) {
     if ((uinputFd = open("/dev/uinput", O_WRONLY | O_CLOEXEC | O_NONBLOCK)) == -1) {
         Log::err("Failed to open uinput device: {}", strerror(errno));
         exit(errno);
     }
 }
 
+UInputDevice::UInputDevice(const std::shared_ptr<InputDevice>& deviceToClone, const std::string& id) : UInputDevice() {
+    UInputDevice::cloneFromDevice(deviceToClone, id);
+}
+
 UInputDevice::~UInputDevice() {
-    libevdev_uinput_destroy(uinput);
+    uinput.reset();
     close(uinputFd);
 }
 
 // cloneFromDevice(): Create a emulated device with all properties of deviceToClone
-int UInputDevice::cloneFromDevice(std::shared_ptr<InputDevice> deviceToClone) {
-    libevdev_set_name(deviceToClone->evdev, "DroidGestures");
+int UInputDevice::cloneFromDevice(const std::shared_ptr<InputDevice>& deviceToClone, const std::string& id) {
+    libevdev_set_name(deviceToClone->evdev, std::format("DroidGestures uinput device ({})", id).c_str());
 
-    int ret = libevdev_uinput_create_from_device(deviceToClone->evdev, uinputFd, &uinput);
+    libevdev_uinput *ui;
+    int ret = libevdev_uinput_create_from_device(deviceToClone->evdev, uinputFd, &ui);
+    uinput.reset(ui);
+
     if (ret != 0) Log::err("Failed to clone from device {}: {}", deviceToClone->devPath, strerror(errno));
 
-    const char* devPath = libevdev_uinput_get_devnode(uinput);
+    const char* devPath = libevdev_uinput_get_devnode(uinput.get());
     assert(devPath);
 
     // Wait for udev/init to setup node permission
@@ -53,6 +63,16 @@ int UInputDevice::cloneFromDevice(std::shared_ptr<InputDevice> deviceToClone) {
     return ret;
 }
 
-int UInputDevice::writeEvent(uint32_t type, uint32_t code, int32_t value) {
-    return libevdev_uinput_write_event(uinput, type, code, value);
+int UInputDevice::writeEvents(std::vector<input_event>& events) const {
+    timespec tv;
+    clock_gettime(CLOCK_MONOTONIC, &tv);
+
+    for (auto& e : events) {
+        if (e.time.tv_sec == 0) {
+            e.time.tv_sec  = tv.tv_sec;
+            e.time.tv_usec = tv.tv_nsec / 1000;
+        }
+    }
+
+    return write(uinputFd, events.data(), events.size() * sizeof(input_event));
 }

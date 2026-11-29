@@ -1,12 +1,16 @@
 /*
- * Copyright (C) 2026 The WayDroid-ATV Project
+ * Copyright (C) 2026 SupeChicken666 <me@supechicken666.dev>
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
  */
 
 #pragma once
-#include <iostream>
-#include <fstream>
+
 #include <string>
 #include <format>
 
@@ -18,7 +22,6 @@ namespace Log {
         LOG_DEBUG = 7,
     };
 
-    void init(const std::string &tag);
     void printMessage(const enum LogLevel &level, const std::string &message, const std::format_args &args);
 
     template<typename... Args>
